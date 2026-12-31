@@ -1,5 +1,7 @@
 package io.nekohasekai.sagernet.outbound
 
+import io.nekohasekai.sagernet.route.DnsPolicyEntry
+
 /**
  * Every build-time global the desktop's Build() paths read from SettingsRepo (include/database/SettingsRepo.h),
  * with the desktop defaults, except the TLS spoof globals: Android never emits spoof (D8). Immutable: create one
@@ -64,6 +66,8 @@ data class BuildContext(
     val routeOwnsDns: Boolean = false,
     /** The host name of a Tailscale or NetBird device whose profile sets none. */
     val deviceName: String = "",
+    /** kirz-fork: the routing profile's nameserver policy; ChainBuilder pins matching hops to its servers. */
+    val dnsPolicy: List<DnsPolicyEntry> = emptyList(),
 ) {
     /** getDirectDomainStrategy (xrayStreamSetting.cpp:1342-1349). */
     fun directDomainStrategy(): String =

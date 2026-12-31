@@ -1173,6 +1173,31 @@ class ConfigGenerator @JvmOverloads constructor(
 
         appFamilyGuard(state)?.let { headRules.add(it) }
 
+        // kirz-fork: nameserver policy. Servers are built in test configs too, since hops pin them by
+        // domain_resolver there as well. The rules head the list (after the family guard, before predefined
+        // answers and the routed-sites rules): an explicit policy beats both. disableIpv6 reuses the
+        // appendDnsRoute AAAA guard; the core's DNS rule strategy is schema-omitted and not relied on.
+        // No detour: a policy server is dialed directly, bootstrapped through dns-local.
+        for ((i, entry) in settings.dnsPolicy.withIndex()) {
+            val lead = "${Tags.DNS_POLICY_PREFIX}-$i"
+            val addresses = DnsServers.splitDnsAddresses(entry.server).ifEmpty { listOf(entry.server) }
+            val tags = dnsRoleTags(lead, addresses.size)
+            race.members[lead] = tags
+            for ((j, address) in addresses.withIndex()) {
+                val policyDnsObj = DnsServers.buildDnsObj(address, state.forTest)
+                policyDnsObj["tag"] = tags[j]
+                policyDnsObj["domain_resolver"] = Tags.DNS_LOCAL
+                servers.add(policyDnsObj)
+            }
+            appendDnsRoute(
+                headRules,
+                jsonObjectOf("domain_suffix" to JsonArray.of(entry.suffix)),
+                lead,
+                entry.disableIpv6,
+                race,
+            )
+        }
+
         if (!state.forTest && settings.dnsPredefinedEnable) {
             val predefined = PredefinedDns.parse(settings.dnsPredefinedRules) ?: emptyList()
             for (entry in predefined) {

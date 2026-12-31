@@ -350,6 +350,24 @@ internal class ChainBuilder(
                 state.echResolvers[echTag] = echResolver
                 obj["domain_resolver"] = directDomainResolver(ctx).also { it["server"] = echTag }
             }
+            // kirz-fork: nameserver policy. A hop whose server hostname falls under a policy entry resolves
+            // through that entry's server instead of dns-direct; named-server lookups never walk dns.rules,
+            // so this pin is the half that makes node domains (e.g. an airport's private entry) work.
+            // ECH above keeps its resolver; realm/detour below yield to the policy. Skipped while a custom
+            // DNS object stands in for the whole section, where no policy server exists to pin.
+            if (!obj.contains("domain_resolver") && ctx.dnsPolicy.isNotEmpty() &&
+                (state.forTest || ctx.routeOwnsDns || !ctx.useDnsObject)
+            ) {
+                val address = hop.outbound.getAddress()
+                val index = ctx.dnsPolicy.indexOfFirst { it.matches(address) }
+                if (index >= 0) {
+                    val entry = ctx.dnsPolicy[index]
+                    obj["domain_resolver"] = jsonObjectOf("server" to "${Tags.DNS_POLICY_PREFIX}-$index").also {
+                        val strategy = if (entry.disableIpv6) "ipv4_only" else ctx.directDomainStrategy()
+                        if (strategy.isNotEmpty()) it["strategy"] = strategy
+                    }
+                }
+            }
             // Realm reads its STUN resolver off this key only; without it the hosts go through DNS rules (:1356-1358).
             if (TypeAccess.realmActive(hop.outbound) && !obj.contains("domain_resolver")) {
                 obj["domain_resolver"] = jsonObjectOf("server" to Tags.DNS_DIRECT)

@@ -47,7 +47,9 @@ object CoreConfigs {
         settings: GeneratorSettings,
         dns: RouteDns?,
         stored: StoredProfiles = StoredProfiles(),
-    ): ConfigGenerator = ConfigGenerator(DialedProfiles(stored), settings, SettingsMapper.buildContext(dns), routing)
+    ): ConfigGenerator = ConfigGenerator(
+        DialedProfiles(stored), settings, SettingsMapper.buildContext(dns, settings.dnsPolicy), routing,
+    )
 
     /**
      * The main config of [profile]; throws with the generator's message when it cannot be built. [deferRuleSets]
@@ -66,7 +68,8 @@ object CoreConfigs {
     ): GeneratedConfig {
         val routing = SettingsMapper.routingInput(route, ruleTest)
         val dns = routing.profile?.activeDns()
-        val settings = SettingsMapper.generatorSettings(dns)
+        // kirz-fork: the policy applies whether or not the profile owns its DNS.
+        val settings = SettingsMapper.generatorSettings(dns, route.dns?.dnsPolicy.orEmpty())
             .copy(deferRuleSets = deferRuleSets, bundledRuleSets = bundledRuleSets)
         val stored = StoredProfiles()
         val generated = EndpointSources.scope {
@@ -82,9 +85,12 @@ object CoreConfigs {
      * the current routing profile (BuildTestConfig sets ctx.dns); tests mix groups, so it stays the global one.
      */
     fun buildTest(profileIds: List<Long>, ports: PortLease? = null): GeneratedConfig {
-        val dns = RouteManager.customDns(RouteManager.resolveRouteId(-1L))
+        val routeId = RouteManager.resolveRouteId(-1L)
+        val dns = RouteManager.customDns(routeId)
         return EndpointSources.scope {
-            generator(settings = SettingsMapper.generatorSettings(dns), dns = dns).buildTest(profileIds, ports)
+            generator(
+                settings = SettingsMapper.generatorSettings(dns, RouteManager.dnsPolicy(routeId)), dns = dns,
+            ).buildTest(profileIds, ports)
         }
     }
 
@@ -93,12 +99,15 @@ object CoreConfigs {
      * front / landing proxy, with the DNS of [buildTest]; in :bg the core checks every hop as IsValid does.
      */
     fun buildChainStepTest(hops: List<Long>, groupId: Long, ports: PortLease? = null): ChainStepBuild {
-        val dns = RouteManager.customDns(RouteManager.resolveRouteId(-1L))
+        val routeId = RouteManager.resolveRouteId(-1L)
+        val dns = RouteManager.customDns(routeId)
         val routing = RoutingInput(
             RoutingInput.DEFAULT.profile, RoutingInput.DEFAULT.catalog, memberCheck = SettingsMapper.memberCheck(),
         )
         return EndpointSources.scope {
-            generator(routing, SettingsMapper.generatorSettings(dns), dns).buildChainStepTest(hops, group(groupId), ports)
+            generator(
+                routing, SettingsMapper.generatorSettings(dns, RouteManager.dnsPolicy(routeId)), dns,
+            ).buildChainStepTest(hops, group(groupId), ports)
         }
     }
 

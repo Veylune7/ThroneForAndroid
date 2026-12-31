@@ -1,5 +1,6 @@
 package io.nekohasekai.sagernet.outbound.config
 
+import io.nekohasekai.sagernet.route.DnsPolicyEntry
 import io.nekohasekai.sagernet.route.RouteDns
 
 /**
@@ -124,6 +125,11 @@ data class GeneratorSettings(
     val fakeDns: Boolean = false,
     /** fakeip_disable_ipv6 (SettingsRepo.h:220). */
     val fakeIpDisableIpv6: Boolean = false,
+    /**
+     * kirz-fork: the routing profile's nameserver policy, independent of custom_dns. Empty means the generated
+     * config is exactly the upstream one. Consumed by the DNS section and the chain builder (injection phase).
+     */
+    val dnsPolicy: List<DnsPolicyEntry> = emptyList(),
 
     // ---- route
     /** domain_strategy (SettingsRepo.h:198): adds the `resolve` rule for mixed-in / tun-in when non-empty. */

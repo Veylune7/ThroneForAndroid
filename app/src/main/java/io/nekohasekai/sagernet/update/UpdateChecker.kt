@@ -28,7 +28,7 @@ import java.io.InputStream
  */
 object UpdateChecker {
 
-    const val REPOSITORY = "throneproj/ThroneForAndroid"
+    const val REPOSITORY = "Veylune7/ThroneForAndroid" // kirz-fork: update isolation from upstream
     const val RELEASES_PAGE = "https://github.com/$REPOSITORY/releases"
     private const val RELEASES_API = "https://api.github.com/repos/$REPOSITORY/releases?per_page=20"
 

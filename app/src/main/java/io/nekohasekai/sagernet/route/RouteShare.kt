@@ -40,7 +40,10 @@ object RouteShare {
         root["kind"] = KIND
         root["v"] = 1
         root["name"] = p.name
-        p.activeDns()?.let { root["dns"] = it.toJson() }
+        p.activeDns()?.let { root["dns"] = it.toJson(includePolicy = false) }
+        // kirz-fork: the policy travels at the root, independent of custom_dns; official builds ignore the key,
+        // and never adopt a custom DNS from it.
+        p.dns?.dnsPolicy?.takeIf { it.isNotEmpty() }?.let { root["dns_policy"] = DnsPolicyEntry.listToJson(it) }
         root["default_outbound"] = OutboundIds.toName(p.default_outbound_id)
         if (endpoints.isNotEmpty()) root["endpoints"] = endpoints
         val endpointTargets = RouteEndpointShare.ruleTargets(endpoints)
@@ -168,6 +171,7 @@ object RouteShare {
         }
         RouteProfile.uniqueNames(profile.rules)
         adoptDns(profile, root, warnings)
+        adoptDnsPolicy(profile, root, warnings)
         return Imported(profile, "", warnings, false, endpoints)
     }
 
@@ -182,6 +186,28 @@ object RouteShare {
         }
         profile.custom_dns = true
         profile.dns = dns
+    }
+
+    /**
+     * kirz-fork: a root `dns_policy` array becomes the profile's nameserver policy without touching custom_dns.
+     * Entries the core could not use are dropped one by one with a warning; a root policy wins over one riding
+     * inside the `dns` object.
+     */
+    private fun adoptDnsPolicy(profile: RouteProfile, root: JsonObject, warnings: MutableList<String>) {
+        if (!root.isArray("dns_policy")) return
+        val entries = ArrayList<DnsPolicyEntry>()
+        for (value in root.array("dns_policy")) {
+            val entry = DnsPolicyEntry.fromJson(value)
+            val problem = entry?.problem()
+                ?: vtr(R.string.validation_route_dns_policy_suffix)
+            if (entry == null || problem.isNotEmpty()) {
+                warnings.add(vtr(R.string.validation_route_dns_policy_dropped, problem))
+                continue
+            }
+            entries.add(entry)
+        }
+        val dns = profile.dns ?: RouteDns()
+        profile.dns = dns.copy(dnsPolicy = entries)
     }
 
     /**

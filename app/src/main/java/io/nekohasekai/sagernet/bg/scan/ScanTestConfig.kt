@@ -77,8 +77,14 @@ internal object ScanTestConfigs {
             override fun get(id: Long): Outbound? = overrides[id] ?: stored.get(id)
             override fun handshakeVia(id: Long): Long = if (id in overrides) base!!.handshakeVia else stored.handshakeVia(id)
         }
-        val dns = RouteManager.customDns(RouteManager.resolveRouteId(-1L))
-        val build = ConfigGenerator(profiles, SettingsMapper.generatorSettings(dns), SettingsMapper.buildContext(dns))
+        val routeId = RouteManager.resolveRouteId(-1L)
+        val dns = RouteManager.customDns(routeId)
+        val policy = RouteManager.dnsPolicy(routeId)
+        val build = ConfigGenerator(
+            profiles,
+            SettingsMapper.generatorSettings(dns, policy),
+            SettingsMapper.buildContext(dns, policy),
+        )
             .buildScanTest(overrides.keys.toList())
         if (!build.ok) return@scope ScanTestBuild(build.error.orEmpty())
         // Unsupported or vanished candidates are still skipped rather than failing the box.

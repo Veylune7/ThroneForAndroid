@@ -50,6 +50,7 @@ import io.nekohasekai.sagernet.ktx.pickedSurface
 import io.nekohasekai.sagernet.outbound.config.DnsServers
 import io.nekohasekai.sagernet.outbound.config.canBeRouteEndpoint
 import io.nekohasekai.sagernet.outbound.config.routeEndpointInnerHops
+import io.nekohasekai.sagernet.route.DnsPolicyEntry
 import io.nekohasekai.sagernet.route.OutboundIds
 import io.nekohasekai.sagernet.route.RouteDns
 import io.nekohasekai.sagernet.route.RouteProfile
@@ -146,6 +147,8 @@ class RouteProfileActivity : EditorActivity(R.layout.layout_route_profile) {
         var directRecent: List<String> = emptyList()
         var remoteDnsError = ""
         var directDnsError = ""
+        /** kirz-fork: the first DNS policy problem (parse or entry), shown under the policy field. */
+        var policyError = ""
 
         /** What [fetch] brought, until the screen takes it. */
         val fetched = MutableStateFlow<RouteShare.Imported?>(null)
@@ -312,6 +315,11 @@ class RouteProfileActivity : EditorActivity(R.layout.layout_route_profile) {
         val draft = model.dnsDraft?.takeIf { model.dnsCustom }
         model.remoteDnsError = draft?.let { dnsServerProblem(it.remoteDns) }.orEmpty()
         model.directDnsError = draft?.let { dnsServerProblem(it.directDns) }.orEmpty()
+        // kirz-fork: the policy is checked whichever mode is chosen; parse problems are kept by the field.
+        if (model.policyError.isEmpty()) {
+            model.policyError = model.dnsDraft?.dnsPolicy
+                ?.firstNotNullOfOrNull { it.problem().takeIf { problem -> problem.isNotEmpty() } }.orEmpty()
+        }
         dnsAdapter.holder?.bindErrors()
     }
 
@@ -596,6 +604,7 @@ class RouteProfileActivity : EditorActivity(R.layout.layout_route_profile) {
         val dnsIssues = ArrayList<FormIssue>()
         if (model.remoteDnsError.isNotEmpty()) dnsIssues.add(FormIssue(Severity.Error, getString(R.string.remote_dns), model.remoteDnsError))
         if (model.directDnsError.isNotEmpty()) dnsIssues.add(FormIssue(Severity.Error, getString(R.string.direct_dns), model.directDnsError))
+        if (model.policyError.isNotEmpty()) dnsIssues.add(FormIssue(Severity.Error, getString(R.string.route_dns_policy), model.policyError))
         val found = ruleFormIssues(p)
         val errors = header + dnsIssues + found.filter { it.severity == Severity.Error }
         if (errors.isNotEmpty()) {
@@ -966,6 +975,15 @@ class RouteProfileActivity : EditorActivity(R.layout.layout_route_profile) {
             }
             bindServer(binding.remoteDnsLayout, binding.remoteDns, remote = true)
             bindServer(binding.directDnsLayout, binding.directDns, remote = false)
+            // kirz-fork: the policy text, parsed on every edit; the first problem shows under the field.
+            binding.policy.doAfterTextChanged { text ->
+                if (updating) return@doAfterTextChanged
+                val problems = ArrayList<String>()
+                val entries = DnsPolicyEntry.parseLines(text?.toString().orEmpty(), problems)
+                model.policyError = problems.firstOrNull().orEmpty()
+                editDns { it.copy(dnsPolicy = entries) }
+                bindErrors()
+            }
             binding.remoteDnsDisableIpv6.onToggle { dns, on -> dns.copy(remoteDnsDisableIpv6 = on) }
             binding.directDnsDisableIpv6.onToggle { dns, on -> dns.copy(directDnsDisableIpv6 = on) }
             binding.enableDnsRouting.onToggle { dns, on -> dns.copy(enableDnsRouting = on) }
@@ -1026,6 +1044,11 @@ class RouteProfileActivity : EditorActivity(R.layout.layout_route_profile) {
             binding.enableDnsRouting.isChecked = draft.enableDnsRouting
             binding.enableFakedns.isChecked = draft.fakeDns
             binding.fakeipDisableIpv6.isChecked = draft.fakeIpDisableIpv6
+            // While a line is malformed the field keeps the user's text; reseeding would eat it.
+            val policyText = DnsPolicyEntry.formatLines(draft.dnsPolicy)
+            if (model.policyError.isEmpty() && binding.policy.text.toString() != policyText) {
+                binding.policy.setText(policyText)
+            }
             updating = false
             bindMode()
             bindErrors()
@@ -1044,6 +1067,7 @@ class RouteProfileActivity : EditorActivity(R.layout.layout_route_profile) {
         fun bindErrors() {
             binding.remoteDnsLayout.showError(model.remoteDnsError)
             binding.directDnsLayout.showError(model.directDnsError)
+            binding.policyLayout.showError(model.policyError)
         }
     }
 

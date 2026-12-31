@@ -16,6 +16,7 @@ import io.nekohasekai.sagernet.outbound.config.SelectorGroup
 import io.nekohasekai.sagernet.outbound.config.SelectorMember
 import io.nekohasekai.sagernet.outbound.config.SelectorStore
 import io.nekohasekai.sagernet.outbound.types.AutoSelector
+import io.nekohasekai.sagernet.route.DnsPolicyEntry
 import io.nekohasekai.sagernet.route.RouteDns
 import io.nekohasekai.sagernet.route.RouteProfile
 import java.util.Locale
@@ -62,8 +63,15 @@ object SettingsMapper {
         true
     }
 
-    /** The DNS fields come from [dns], the routing profile's own DNS (RouteDns::Current), when given. */
-    fun generatorSettings(dns: RouteDns? = null): GeneratorSettings {
+    /**
+     * The DNS fields come from [dns], the routing profile's own DNS (RouteDns::Current), when given.
+     * kirz-fork: [dnsPolicy] is the profile's nameserver policy, independent of custom_dns; it defaults to the
+     * policy riding in [dns] and is passed explicitly when the profile follows the global DNS (dns == null).
+     */
+    fun generatorSettings(
+        dns: RouteDns? = null,
+        dnsPolicy: List<DnsPolicyEntry> = dns?.dnsPolicy.orEmpty(),
+    ): GeneratorSettings {
         val mixedEnabled = !DataStore.mixedInboundDisabled
         val rootMode = DataStore.rootMode
         val clashApi = DataStore.coreBoxClashApi
@@ -124,6 +132,7 @@ object SettingsMapper {
             dnsPredefinedRules = DataStore.dnsPredefinedRules,
             fakeDns = routeDns.fakeDns,
             fakeIpDisableIpv6 = routeDns.fakeIpDisableIpv6,
+            dnsPolicy = dnsPolicy,
             resolveDomainStrategy = DataStore.domainStrategy,
             rulesetMirror = DataStore.rulesetMirror,
             adblockEnable = DataStore.adblockEnable,
@@ -162,7 +171,10 @@ object SettingsMapper {
      * DataStore -> BuildContext: the preset globals and the domain strategies, with direct_dns_disable_ipv6 from [dns],
      * the routing profile's own DNS, when given. TLS spoof is never mapped (decision D8).
      */
-    fun buildContext(dns: RouteDns? = null): BuildContext = BuildContext(
+    fun buildContext(
+        dns: RouteDns? = null,
+        dnsPolicy: List<DnsPolicyEntry> = dns?.dnsPolicy.orEmpty(),
+    ): BuildContext = BuildContext(
         skipCert = DataStore.skipCert,
         utlsFingerprint = DataStore.utlsFingerprint,
         muxDefaultOn = DataStore.muxDefaultOn,
@@ -198,6 +210,7 @@ object SettingsMapper {
         useDnsObject = DataStore.useDnsObject,
         routeOwnsDns = dns != null,
         deviceName = deviceHostName,
+        dnsPolicy = dnsPolicy,
     )
 
     private val deviceHostName: String by lazy {

@@ -2750,6 +2750,12 @@
     <string name="validation_route_dns_direct">直连 DNS \"%1$s\"：%2$s</string>
     <string name="validation_route_dns_final">默认 DNS 服务器必须是 auto、remote 或 direct，不能是 \"%1$s\"。</string>
     <string name="validation_route_dns_dropped">该路由配置自己的 DNS 设置已被丢弃，因此改用全局设置：%1$s</string>
+    <string name="validation_route_dns_policy_suffix">DNS 策略条目需要填写域名后缀。</string>
+    <string name="validation_route_dns_policy_server">域名 "%1$s" 的 DNS 策略服务器 "%2$s"：%3$s</string>
+    <string name="validation_route_dns_policy_dropped">一条 DNS 策略已被丢弃：%1$s</string>
+    <string name="validation_route_dns_policy_line">第 %1$d 行：%2$s</string>
+    <string name="route_dns_policy">DNS 策略（按域名指定服务器）</string>
+    <string name="route_dns_policy_sum">每行一条：后缀 = 服务器，末尾加 | ipv4only 表示禁用 IPv6。无论上面选哪种 DNS 模式都生效，节点服务器域名和应用查询都走它。例：sh-cloudflare.sbs = https://47.112.222.217:16666/dns-query | ipv4only</string>
     <string name="route_dns_global_servers">远程 %1$s，直连 %2$s</string>
     <string name="warp_api_tls_fragment_title">WARP 注册时的 TLS 分片</string>
     <string name="warp_api_tls_fragment_note">仅在注册直接连接、而非经由正在运行的配置时生效。</string>

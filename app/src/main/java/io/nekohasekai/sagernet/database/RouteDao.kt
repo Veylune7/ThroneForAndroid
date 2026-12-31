@@ -35,6 +35,10 @@ interface RouteDao {
     @Query("SELECT dns_json FROM route_profiles WHERE id = :id AND custom_dns != 0")
     fun customDnsJson(id: Long): String?
 
+    /** kirz-fork: the profile's dns_json whatever custom_dns says; the nameserver policy lives in it either way. */
+    @Query("SELECT dns_json FROM route_profiles WHERE id = :id")
+    fun dnsJson(id: Long): String?
+
     /** Whether [id] names a profile Android can build with (not raw). */
     @Query("SELECT EXISTS(SELECT 1 FROM route_profiles WHERE id = :id AND is_raw = 0)")
     fun isUsable(id: Long): Boolean

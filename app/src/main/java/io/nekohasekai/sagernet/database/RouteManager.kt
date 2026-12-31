@@ -6,6 +6,7 @@ import io.nekohasekai.sagernet.SagerNet
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.ktx.runOnIoDispatcher
+import io.nekohasekai.sagernet.route.DnsPolicyEntry
 import io.nekohasekai.sagernet.route.RouteDns
 import io.nekohasekai.sagernet.route.RouteProfile
 import io.nekohasekai.sagernet.route.RuleSetCatalog
@@ -39,6 +40,10 @@ object RouteManager {
      * global DNS settings or does not exist.
      */
     fun customDns(id: Long): RouteDns? = RouteProfileEntity.dnsFromJson(dao.customDnsJson(id))
+
+    /** kirz-fork: the profile's nameserver policy, independent of custom_dns; empty when it has none. */
+    fun dnsPolicy(id: Long): List<DnsPolicyEntry> =
+        RouteProfileEntity.dnsFromJson(dao.dnsJson(id))?.dnsPolicy.orEmpty()
 
     /**
      * The profile named by current_route_id, else the first profile Android can use (a new Default one when only raw

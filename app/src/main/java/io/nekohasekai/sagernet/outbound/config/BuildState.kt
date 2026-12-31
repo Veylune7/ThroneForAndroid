@@ -33,6 +33,8 @@ internal object Tags {
     const val DNS_HOSTS = "dns-hosts"
     const val DNS_TAILSCALE = "dns-tailscale"
     const val DNS_VPN_PREFIX = "dns-vpn"
+    /** kirz-fork: nameserver-policy servers, dns-policy-<index> (lead) and dns-policy-<index>-<n> (race members). */
+    const val DNS_POLICY_PREFIX = "dns-policy"
     const val DNS_ECH_PREFIX = "dns-ech"
 
     const val DNS_IN = "dns-in"
