@@ -79,4 +79,22 @@ class DnsPolicyTest {
     fun validEntryHasNoProblem() {
         assertEquals("", entry.problem())
     }
+
+    @Test
+    fun detectsFragmentWithoutFlaggingNormalAddresses() {
+        assertTrue(DnsPolicyEntry.hasFragment("https://47.112.222.217:16666/dns-query#DIRECT"))
+        assertTrue(DnsPolicyEntry.hasFragment("223.5.5.5#DIRECT"))
+        assertFalse(DnsPolicyEntry.hasFragment("https://47.112.222.217:16666/dns-query?dns=AAABAAAB"))
+        assertFalse(DnsPolicyEntry.hasFragment("tls://1.1.1.1:853"))
+        assertFalse(DnsPolicyEntry.hasFragment("tcp://[2001:db8::1]:53"))
+        assertFalse(DnsPolicyEntry.hasFragment("223.5.5.5"))
+    }
+
+    @Test
+    fun validQueryParamAndAddressFormsHaveNoProblem() {
+        assertEquals("", DnsPolicyEntry("example.com", "https://dns.example.com:8443/dns-query?token=a=b").problem())
+        assertEquals("", DnsPolicyEntry("example.com", "tls://1.1.1.1:853").problem())
+        assertEquals("", DnsPolicyEntry("example.com", "tcp://[2001:db8::1]:53").problem())
+        assertEquals("", DnsPolicyEntry("example.com", "223.5.5.5").problem())
+    }
 }

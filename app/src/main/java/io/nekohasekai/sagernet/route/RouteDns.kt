@@ -25,6 +25,7 @@ data class DnsPolicyEntry(
     /** Why the core could not use this entry; "" when it can. */
     fun problem(): String {
         if (suffix.isEmpty()) return vtr(R.string.validation_route_dns_policy_suffix)
+        if (hasFragment(server)) return vtr(R.string.validation_route_dns_policy_fragment, suffix, server)
         val why = DnsServers.dnsAddressListProblem(server)
         if (why.isNotEmpty()) return vtr(R.string.validation_route_dns_policy_server, suffix, server, why)
         return ""
@@ -43,6 +44,9 @@ data class DnsPolicyEntry(
     }
 
     companion object {
+        /** Reject Clash-style fragments such as `#DIRECT` so they never leak into a DoH path. */
+        internal fun hasFragment(server: String): Boolean = server.contains('#')
+
         /** "+.example.com", ".example.com" and "EXAMPLE.com." all store as "example.com". */
         fun normalizeSuffix(text: String): String =
             text.trim().lowercase().removePrefix("+.").removePrefix(".").removeSuffix(".")

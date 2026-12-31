@@ -2958,10 +2958,12 @@
     <string name="validation_route_dns_dropped">The profile\'s own DNS settings were dropped, so it uses the global ones: %1$s</string>
     <string name="validation_route_dns_policy_suffix">A DNS policy entry needs a domain suffix.</string>
     <string name="validation_route_dns_policy_server">DNS policy for "%1$s" via "%2$s": %3$s</string>
+    <string name="validation_route_dns_policy_fragment">DNS policy for "%1$s" via "%2$s" cannot contain a # fragment (policy servers always connect directly; remove suffixes such as #DIRECT).</string>
     <string name="validation_route_dns_policy_dropped">A DNS policy entry was dropped: %1$s</string>
     <string name="validation_route_dns_policy_line">Line %1$d: %2$s</string>
     <string name="route_dns_policy">DNS policy (per-domain servers)</string>
-    <string name="route_dns_policy_sum">One per line: suffix = server, append | ipv4only to disable IPv6. Applies to node server domains and app queries alike, whichever DNS mode is chosen above. Example: sh-cloudflare.sbs = https://47.112.222.217:16666/dns-query | ipv4only</string>
+    <string name="route_dns_policy_sum">One per line: suffix = server, append | ipv4only to disable IPv6. Applies to node server domains and app queries alike (inactive in normal connections when global "Use custom DNS object" is on and this profile follows global DNS; still applies to tests). Example: sh-cloudflare.sbs = https://47.112.222.217:16666/dns-query | ipv4only</string>
+    <string name="route_dns_policy_object_note">Global "Use custom DNS object" is on while this profile follows global DNS, so these policy entries will not apply to normal connections (tests only). Switch to custom DNS or disable the global DNS object to apply them.</string>
     <string name="route_dns_global_servers">Remote %1$s, direct %2$s</string>
     <string name="validation_dns_server_item">Server %1$s (\"%2$s\"): %3$s</string>
     <string name="dns_server_add">Add server</string>

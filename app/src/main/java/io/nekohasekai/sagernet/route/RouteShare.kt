@@ -206,6 +206,7 @@ object RouteShare {
             }
             entries.add(entry)
         }
+        if (entries.isEmpty()) return
         val dns = profile.dns ?: RouteDns()
         profile.dns = dns.copy(dnsPolicy = entries)
     }

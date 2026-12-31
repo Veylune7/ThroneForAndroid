@@ -1060,6 +1060,9 @@ class RouteProfileActivity : EditorActivity(R.layout.layout_route_profile) {
             binding.fields.isVisible = custom
             binding.globalServers.isVisible = !custom
             binding.objectNote.isVisible = !custom && model.dnsObject
+            binding.policyLayout.helperText = getString(
+                if (!custom && model.dnsObject) R.string.route_dns_policy_object_note else R.string.route_dns_policy_sum,
+            )
             model.dnsGlobal?.let { binding.globalServers.text = getString(R.string.route_dns_global_servers, it.remoteDns, it.directDns) }
             binding.fakeipDisableIpv6.isEnabled = model.dnsDraft?.fakeDns == true
         }
