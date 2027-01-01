@@ -296,7 +296,6 @@ object ShizukuKeepAliveManager {
         }
 
         var boundRequested = false
-        var service: IKeepAliveService? = null
         try {
             val bindError = runCatching {
                 Shizuku.bindUserService(args, connection)
@@ -310,7 +309,6 @@ object ShizukuKeepAliveManager {
             }
 
             val boundService = withTimeoutOrNull(BIND_TIMEOUT_MS) { connected.await() }
-            service = boundService
             if (boundService == null) {
                 return@withLock failureMap(
                     bindFailureReason.get()
@@ -338,7 +336,8 @@ object ShizukuKeepAliveManager {
                 getEnvironment(context),
             )
         } finally {
-            runCatching { service?.destroy() }
+            // kirz-fork review fix: unbind(remove = true) alone destroys the non-daemon service;
+            // calling destroy() too raced the unbind.
             if (boundRequested) {
                 runCatching { Shizuku.unbindUserService(args, connection, true) }
             }

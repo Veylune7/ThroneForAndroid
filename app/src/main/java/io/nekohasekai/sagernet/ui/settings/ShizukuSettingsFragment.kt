@@ -5,8 +5,6 @@ import android.view.View
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import io.nekohasekai.sagernet.R
-import io.nekohasekai.sagernet.database.DataStore
-import io.nekohasekai.sagernet.ktx.FixedLinearLayoutManager
 import io.nekohasekai.sagernet.ktx.snackbar
 import io.nekohasekai.sagernet.shizuku.ShizukuKeepAliveManager
 import kotlinx.coroutines.launch
@@ -16,58 +14,62 @@ import kotlinx.coroutines.launch
  * whitelist, RUN_IN_BACKGROUND / RUN_ANY_IN_BACKGROUND appops and the active standby bucket, applied
  * through a Shizuku user service, plus OriginOS system-settings shortcuts.
  */
-class ShizukuSettingsFragment : androidx.preference.PreferenceFragmentCompat() {
+class ShizukuSettingsFragment : SettingsScreenFragment(R.xml.settings_shizuku) {
+
+    override val reloadMatters: Boolean get() = false
 
     private val statusListener: () -> Unit = {
-        view?.post { if (isAdded) refreshStatus() }
+        view?.post { if (isAdded && view != null) refreshStatus() }
     }
 
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        preferenceManager.preferenceDataStore = DataStore.configurationStore
-        addPreferencesFromResource(R.xml.settings_shizuku)
-
-        findPreference<Preference>("shizukuRequestPermission")!!.setOnPreferenceClickListener {
+    override fun bind() {
+        findPreference<Preference>("shizukuRequestPermission")?.setOnPreferenceClickListener {
             viewLifecycleOwner.lifecycleScope.launch {
-                val result = ShizukuKeepAliveManager.requestPermission(requireContext())
+                val ctx = context ?: return@launch
+                val result = ShizukuKeepAliveManager.requestPermission(ctx)
+                if (!isAdded || view == null) return@launch
                 val error = result["error"] as? String ?: ""
                 if (error.isNotEmpty()) snackbar(error)
                 refreshStatus()
             }
             true
         }
-        findPreference<Preference>("shizukuApply")!!.setOnPreferenceClickListener {
+        findPreference<Preference>("shizukuApply")?.setOnPreferenceClickListener {
             viewLifecycleOwner.lifecycleScope.launch {
-                val result = ShizukuKeepAliveManager.applyKeepAlive(requireContext())
+                val ctx = context ?: return@launch
+                val result = ShizukuKeepAliveManager.applyKeepAlive(ctx)
+                if (!isAdded || view == null) return@launch
                 snackbar(summarize(result))
                 refreshStatus()
             }
             true
         }
-        findPreference<Preference>("shizukuRecheck")!!.setOnPreferenceClickListener {
+        findPreference<Preference>("shizukuRecheck")?.setOnPreferenceClickListener {
             viewLifecycleOwner.lifecycleScope.launch {
-                val result = ShizukuKeepAliveManager.queryKeepAliveStatus(requireContext())
+                val ctx = context ?: return@launch
+                val result = ShizukuKeepAliveManager.queryKeepAliveStatus(ctx)
+                if (!isAdded || view == null) return@launch
                 snackbar(summarize(result))
                 refreshStatus()
             }
             true
         }
         bindShortcut("shizukuBatteryOptimization") {
-            ShizukuKeepAliveManager.openBatteryOptimizationDialog(requireContext())
+            ShizukuKeepAliveManager.openBatteryOptimizationDialog(it)
         }
         bindShortcut("shizukuPowerSettings") {
-            ShizukuKeepAliveManager.openOriginOsPowerSettings(requireContext())
+            ShizukuKeepAliveManager.openOriginOsPowerSettings(it)
         }
         bindShortcut("shizukuAutoStartSettings") {
-            ShizukuKeepAliveManager.openOriginOsAutoStartSettings(requireContext())
+            ShizukuKeepAliveManager.openOriginOsAutoStartSettings(it)
         }
         bindShortcut("shizukuVpnSettings") {
-            ShizukuKeepAliveManager.openVpnSettings(requireContext())
+            ShizukuKeepAliveManager.openVpnSettings(it)
         }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        listView.layoutManager = FixedLinearLayoutManager(listView)
         ShizukuKeepAliveManager.addStatusListener(statusListener)
         refreshStatus()
     }
@@ -77,16 +79,18 @@ class ShizukuSettingsFragment : androidx.preference.PreferenceFragmentCompat() {
         super.onDestroyView()
     }
 
-    private fun bindShortcut(key: String, action: () -> Map<String, Any>) {
-        findPreference<Preference>(key)!!.setOnPreferenceClickListener {
-            val message = action()["message"] as? String ?: ""
+    private fun bindShortcut(key: String, action: (android.content.Context) -> Map<String, Any>) {
+        findPreference<Preference>(key)?.setOnPreferenceClickListener {
+            val ctx = context ?: return@setOnPreferenceClickListener true
+            val message = action(ctx)["message"] as? String ?: ""
             if (message.isNotEmpty()) snackbar(message)
             true
         }
     }
 
     private fun refreshStatus() {
-        val env = ShizukuKeepAliveManager.getEnvironment(requireContext())
+        val ctx = context ?: return
+        val env = ShizukuKeepAliveManager.getEnvironment(ctx)
         val stateText = when (env["state"] as? String) {
             "ready" -> getString(R.string.shizuku_state_ready)
             "unauthorized" -> getString(R.string.shizuku_state_unauthorized)

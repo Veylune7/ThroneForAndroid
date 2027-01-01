@@ -30,8 +30,7 @@ object UpdateChecker {
 
     const val REPOSITORY = "Veylune7/ThroneForAndroid" // kirz-fork: update isolation from upstream
     const val RELEASES_PAGE = "https://github.com/$REPOSITORY/releases"
-    // The site's copy of the API's answer (scripts/update_feed.py there): each release has its manifest with it.
-    private const val FEED = "https://throneproj.github.io/updates-android.json"
+    // kirz-fork: no upstream update feed (throneproj.github.io) — update isolation, GitHub API of the fork only.
     private const val RELEASES_API = "https://api.github.com/repos/$REPOSITORY/releases?per_page=20"
 
     // The API host, not raw.githubusercontent.com, which is blocked where the releases call still works (as desktop).
@@ -40,7 +39,6 @@ object UpdateChecker {
     private const val MAX_MANIFESTS = 5
     private const val MAX_MANIFEST_BYTES = 256L * 1024
     private const val MAX_CHANGELOG_BYTES = 1024L * 1024
-    private const val MAX_FEED_BYTES = 2048L * 1024
 
     class Asset(val name: String, val size: Long, val url: String)
 
@@ -55,8 +53,6 @@ object UpdateChecker {
     ) {
         val hasManifest get() = manifest != null || assets.any { it.name == MANIFEST }
     }
-
-    private class Feed(val releases: List<Release>, val changelog: String)
 
     class ManifestAsset(val name: String, val size: Long, val sha256: String)
 
@@ -97,24 +93,8 @@ object UpdateChecker {
 
     private fun find(context: Context, withNotes: Boolean): Result {
         val client = httpClient()
-        // The feed first: the API allows an IP 60 requests an hour, which a shared exit uses up.
-        val feedRead = try {
-            val feed = fetchFeed()
-            val found = newest(context, client, feed.releases) { if (withNotes) notesOf(it) { feed.changelog } else "" }
-            if (found is Result.Available) return found
-            true
-        } catch (e: Exception) {
-            Logs.w("Update feed: ${e.readableMessage}")
-            false
-        }
-        // The site can trail a release by hours, so the API has the last word when it answers.
-        val releases = try {
-            fetchReleases(context, client)
-        } catch (e: Exception) {
-            if (!feedRead) throw e
-            Logs.w("Update check past the feed: ${e.readableMessage}")
-            return Result.UpToDate
-        }
+        // kirz-fork: upstream's docs-site feed is skipped; only the fork's own releases count.
+        val releases = fetchReleases(context, client)
         return newest(context, client, releases) { if (withNotes) notesOf(it) { fetchChangelog(client, it.tag) } else "" }
     }
 
@@ -217,16 +197,6 @@ object UpdateChecker {
         }
     }
 
-    private fun fetchFeed(): Feed {
-        val request = Request.Builder().url(FEED).header("User-Agent", USER_AGENT).build()
-        // Where the site is blocked, the API should not have to wait long.
-        val json = httpClient(timeoutSeconds = 10).newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            val stream = response.body?.byteStream() ?: throw IOException("empty response")
-            JSONObject(String(readLimited(stream, MAX_FEED_BYTES), Charsets.UTF_8))
-        }
-        return Feed(parseReleases(json.getJSONArray("releases")), json.optString("changelog"))
-    }
 
     private fun fetchReleases(context: Context, client: OkHttpClient): List<Release> {
         val cache = File(context.cacheDir, "update/releases.json")
