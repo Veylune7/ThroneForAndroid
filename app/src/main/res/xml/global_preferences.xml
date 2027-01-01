@@ -67,6 +67,12 @@
         app:summary="@string/settings_diagnostics_sum"
         app:title="@string/settings_diagnostics" />
     <Preference
+        app:fragment="io.nekohasekai.sagernet.ui.settings.ShizukuSettingsFragment"
+        app:icon="@drawable/ic_baseline_favorite_24"
+        app:key="settingsShizuku"
+        app:summary="@string/settings_shizuku_sum"
+        app:title="@string/settings_shizuku" />
+    <Preference
         app:fragment="io.nekohasekai.sagernet.ui.BackupFragment"
         app:icon="@drawable/ic_file_cloud_queue"
         app:key="settingsBackup"

@@ -42,3 +42,12 @@
 -dontwarn org.openjsse.javax.net.ssl.SSLSocket
 -dontwarn org.openjsse.net.ssl.OpenJSSE
 -dontwarn java.beans.PropertyVetoException
+
+# kirz-fork: Shizuku keep-alive
+-keep class io.nekohasekai.sagernet.shizuku.KeepAliveUserService { *; }
+-keep class io.nekohasekai.sagernet.shizuku.IKeepAliveService { *; }
+-keep class io.nekohasekai.sagernet.shizuku.IKeepAliveService$** { *; }
+-keep class rikka.shizuku.** { *; }
+-keep interface rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }
+-keep interface moe.shizuku.** { *; }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- kirz-fork: Shizuku keep-alive -->
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <Preference
+        app:key="shizukuStatus"
+        app:selectable="false"
+        app:title="@string/shizuku_status" />
+    <Preference
+        app:key="shizukuRequestPermission"
+        app:title="@string/shizuku_request_permission" />
+    <Preference
+        app:key="shizukuApply"
+        app:summary="@string/shizuku_apply_sum"
+        app:title="@string/shizuku_apply" />
+    <Preference
+        app:key="shizukuRecheck"
+        app:title="@string/shizuku_recheck" />
+
+    <PreferenceCategory app:title="@string/shizuku_system_category">
+        <Preference
+            app:key="shizukuBatteryOptimization"
+            app:title="@string/shizuku_battery_optimization" />
+        <Preference
+            app:key="shizukuPowerSettings"
+            app:title="@string/shizuku_power_settings" />
+        <Preference
+            app:key="shizukuAutoStartSettings"
+            app:title="@string/shizuku_autostart_settings" />
+        <Preference
+            app:key="shizukuVpnSettings"
+            app:title="@string/shizuku_vpn_settings" />
+    </PreferenceCategory>
+</PreferenceScreen>
