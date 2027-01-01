@@ -5,7 +5,7 @@ import android.view.View
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import io.nekohasekai.sagernet.R
-import io.nekohasekai.sagernet.ktx.snackbar
+import io.nekohasekai.sagernet.ktx.safeSnackbar
 import io.nekohasekai.sagernet.shizuku.ShizukuKeepAliveManager
 import kotlinx.coroutines.launch
 
@@ -29,7 +29,7 @@ class ShizukuSettingsFragment : SettingsScreenFragment(R.xml.settings_shizuku) {
                 val result = ShizukuKeepAliveManager.requestPermission(ctx)
                 if (!isAdded || view == null) return@launch
                 val error = result["error"] as? String ?: ""
-                if (error.isNotEmpty()) snackbar(error)
+                if (error.isNotEmpty()) safeSnackbar(error)
                 refreshStatus()
             }
             true
@@ -39,7 +39,7 @@ class ShizukuSettingsFragment : SettingsScreenFragment(R.xml.settings_shizuku) {
                 val ctx = context ?: return@launch
                 val result = ShizukuKeepAliveManager.applyKeepAlive(ctx)
                 if (!isAdded || view == null) return@launch
-                snackbar(summarize(result))
+                showResult(summarize(result))
                 refreshStatus()
             }
             true
@@ -49,7 +49,7 @@ class ShizukuSettingsFragment : SettingsScreenFragment(R.xml.settings_shizuku) {
                 val ctx = context ?: return@launch
                 val result = ShizukuKeepAliveManager.queryKeepAliveStatus(ctx)
                 if (!isAdded || view == null) return@launch
-                snackbar(summarize(result))
+                showResult(summarize(result))
                 refreshStatus()
             }
             true
@@ -83,9 +83,18 @@ class ShizukuSettingsFragment : SettingsScreenFragment(R.xml.settings_shizuku) {
         findPreference<Preference>(key)?.setOnPreferenceClickListener {
             val ctx = context ?: return@setOnPreferenceClickListener true
             val message = action(ctx)["message"] as? String ?: ""
-            if (message.isNotEmpty()) snackbar(message)
+            if (message.isNotEmpty()) safeSnackbar(message)
             true
         }
+    }
+
+    // kirz-fork fix: keep the last result on the page; a transient snackbar alone was missed.
+    private var lastResult: String = ""
+
+    private fun showResult(text: String) {
+        lastResult = text
+        safeSnackbar(text)
+        refreshStatus()
     }
 
     private fun refreshStatus() {
@@ -102,7 +111,8 @@ class ShizukuSettingsFragment : SettingsScreenFragment(R.xml.settings_shizuku) {
         } else {
             getString(R.string.shizuku_battery_not_ignored)
         }
-        findPreference<Preference>("shizukuStatus")?.summary = "$stateText\n$battery"
+        findPreference<Preference>("shizukuStatus")?.summary =
+            if (lastResult.isEmpty()) "$stateText\n$battery" else "$stateText\n$battery\n$lastResult"
     }
 
     private fun summarize(result: Map<String, Any>): String {
